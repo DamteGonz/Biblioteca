@@ -94,10 +94,10 @@ def enriquecer():
     save("meta/igdb.json", meta)
 
 
-def pool(n=1500):
+def pool(n=6000):
     out = []
     for offset in range(0, n, 500):
-        res = q("games", f"{CAMPOS} where first_release_date < {ANTES_2021} & total_rating_count > 20 "
+        res = q("games", f"{CAMPOS} where first_release_date < {ANTES_2021} & total_rating_count > 4 "
                          f"& parent_game = null & version_parent = null & cover != null; "
                          f"sort total_rating_count desc; limit 500; offset {offset};")
         out += [resumen(x) for x in res]

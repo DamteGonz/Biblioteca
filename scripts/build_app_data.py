@@ -73,5 +73,7 @@ if __name__ == "__main__":
     (OUT / "seed.json").write_text(json.dumps(s, ensure_ascii=False, separators=(",", ":")))
     print("seed", len(s), "sin portada:", [r["title"] for r in s if not r["cover"]])
     for kind, lista in pools().items():
+        vistos = set()
+        lista = [x for x in lista if not (x["k"] in vistos or vistos.add(x["k"]))]  # sin repetidos
         (OUT / f"pool-{kind}.json").write_text(json.dumps(lista, ensure_ascii=False, separators=(",", ":")))
         print("pool", kind, len(lista))

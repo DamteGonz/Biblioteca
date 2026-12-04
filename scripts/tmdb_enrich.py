@@ -88,5 +88,5 @@ if __name__ == "__main__":
     if "enriquecer" in pasos:
         enriquecer()
     if "pool" in pasos:
-        pool("movie", 100)  # ~2000 películas
-        pool("tv", 50)      # ~1000 series
+        pool("movie", 300)  # ~6000 películas
+        pool("tv", 150)     # ~3000 series

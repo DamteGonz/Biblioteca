@@ -16,3 +16,10 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# La APK descarga los mazos desde aquí.
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=0, must-revalidate"

@@ -3,6 +3,21 @@ import { supabase } from "./supabase";
 import type { Carta, Item, NuevoItem, Tipo } from "./types";
 
 const DATA = `${import.meta.env.BASE_URL}data/`;
+// En la APK los mazos se descargan de la web, para que lleguen las ampliaciones sin reinstalar.
+// Si no hay conexión, se usan los que van dentro de la app.
+const WEB = "https://damtegonz.it/data/";
+const NATIVA = import.meta.env.VITE_NATIVE === "1";
+
+async function cargarJson<T>(archivo: string): Promise<T> {
+  if (NATIVA) {
+    try {
+      const r = await fetch(`${WEB}${archivo}`, { cache: "no-cache" });
+      if (r.ok) return await r.json();
+    } catch { /* sin conexión: usamos la copia local */ }
+  }
+  const r = await fetch(`${DATA}${archivo}`, { cache: "no-cache" });
+  return r.json();
+}
 
 async function cargarTodo(): Promise<Item[]> {
   const out: Item[] = [];
@@ -16,7 +31,7 @@ async function cargarTodo(): Promise<Item[]> {
 
 /** La primera vez que entras, sube el archivo importado del Excel. */
 async function importarSemilla(): Promise<number> {
-  const seed: NuevoItem[] = await fetch(`${DATA}seed.json`).then((r) => r.json());
+  const seed: NuevoItem[] = await cargarJson("seed.json");
   for (let i = 0; i < seed.length; i += 200) {
     const { error } = await supabase
       .from("items")
@@ -90,7 +105,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const mazo = useCallback(
     (t: Exclude<Tipo, "book">) => {
-      if (!mazos.has(t)) mazos.set(t, fetch(`${DATA}pool-${t}.json`).then((r) => r.json()));
+      if (!mazos.has(t)) mazos.set(t, cargarJson<Carta[]>(`pool-${t}.json`));
       return mazos.get(t)!;
     },
     [mazos],

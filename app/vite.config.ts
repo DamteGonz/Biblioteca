@@ -28,7 +28,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         runtimeCaching: [
-          { urlPattern: /\/data\/.*\.json$/, handler: "StaleWhileRevalidate", options: { cacheName: "datos" } },
+          { urlPattern: /\/data\/.*\.json$/, handler: "NetworkFirst", options: { cacheName: "datos", networkTimeoutSeconds: 6 } },
           { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//, handler: "CacheFirst", options: { cacheName: "fuentes" } },
           {
             urlPattern: /^https:\/\/(image\.tmdb\.org|images\.igdb\.com|covers\.openlibrary\.org)\//,

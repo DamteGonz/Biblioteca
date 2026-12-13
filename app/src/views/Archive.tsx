@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Cover } from "../components/Cover";
 import { Icon } from "../components/Icon";
 import { NotaBadge } from "../components/RatingPicker";
@@ -16,7 +16,14 @@ const FILTROS: { id: Filtro; nombre: string; estados: Estado[] }[] = [
   { id: "sin_nota", nombre: "Sin nota", estados: ["visto", "en_curso", "en_emision"] },
 ];
 
-export function Archive({ onAbrir }: { onAbrir: (it: Item) => void }) {
+export function Archive({ onAbrir, onColeccion }: { onAbrir: (it: Item) => void; onColeccion?: () => void }) {
+  const toques = useRef<number[]>([]);
+  // Entrada escondida a la Colección: tres toques seguidos en "Biblioteca personal".
+  const tocarMarca = () => {
+    const ahora = Date.now();
+    toques.current = [...toques.current.filter((t) => ahora - t < 1500), ahora];
+    if (toques.current.length >= 3) { toques.current = []; onColeccion?.(); }
+  };
   const { items } = useStore();
   const [tipo, setTipo] = useState<Tipo | "todo">("todo");
   const [periodo, setPeriodo] = useState<Periodo>("todo");
@@ -59,7 +66,7 @@ export function Archive({ onAbrir }: { onAbrir: (it: Item) => void }) {
   return (
     <section className="archivo">
       <header className="cabecera">
-        <p className="eyebrow">Biblioteca personal</p>
+        <p className="eyebrow" onClick={tocarMarca} style={{ userSelect: "none" }}>Biblioteca personal</p>
         <h1>Archivo<sup>{lista.length}</sup></h1>
         <label className="buscar">
           <Icon name="buscar" size={18} />

@@ -6,12 +6,13 @@ import { Icon } from "./components/Icon";
 import type { Item } from "./lib/types";
 import { AddItem } from "./views/AddItem";
 import { Archive } from "./views/Archive";
+import { Coleccion } from "./views/Coleccion";
 import { ItemSheet } from "./views/ItemSheet";
 import { Login } from "./views/Login";
 import { Stats } from "./views/Stats";
 import { Swipe } from "./views/Swipe";
 
-type Vista = "archivo" | "deslizar" | "resumen";
+type Vista = "archivo" | "deslizar" | "resumen" | "coleccion";
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -45,7 +46,8 @@ function Principal() {
     <>
       {error && <p className="aviso error flotante">Error: {error}</p>}
       <main className="contenido">
-        {vista === "archivo" && <Archive onAbrir={setAbierto} />}
+        {vista === "archivo" && <Archive onAbrir={setAbierto} onColeccion={() => setVista("coleccion")} />}
+        {vista === "coleccion" && <Coleccion onVolver={() => setVista("archivo")} />}
         {vista === "deslizar" && <Swipe />}
         {vista === "resumen" && <Stats onAbrir={setAbierto} />}
       </main>

@@ -75,7 +75,7 @@ h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   padding: max(28px, calc(env(safe-area-inset-top) + 16px)) var(--gutter) calc(var(--nav-h) + 56px + env(safe-area-inset-bottom));
 }
 @media (min-width: 760px) { :root { --gutter: 40px; } }
-.contenido > section { animation: entrar 0.6s var(--ease) both; }
+.contenido > section { animation: entrar 0.6s var(--ease) backwards; }
 @keyframes entrar { from { opacity: 0; transform: translateY(14px); } }
 
 .cabecera { margin: 8px 0 28px; display: grid; gap: 4px; }
@@ -166,7 +166,7 @@ input.buscar.ancho { border-bottom: 1px solid var(--line-2); }
 .rejilla { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 12px; }
 @media (min-width: 560px) { .rejilla { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 860px) { .rejilla { grid-template-columns: repeat(6, 1fr); gap: 36px 20px; } }
-.rejilla li { animation: entrar 0.5s var(--ease) both; }
+.rejilla li { animation: entrar 0.5s var(--ease) backwards; }
 .tarjeta { position: relative; display: block; width: 100%; text-align: left; }
 .tarjeta .cover { transition: transform 0.6s var(--ease), filter 0.6s var(--ease); }
 @media (hover: hover) { .tarjeta:hover .cover { transform: translateY(-4px); filter: brightness(1.08); } }
@@ -332,6 +332,15 @@ input.buscar.ancho { border-bottom: 1px solid var(--line-2); }
 
 /* Oculta cualquier elemento que el alojamiento inyecte fuera de la app (insignias, barras). */
 body > :not(#root):not(script):not(noscript) { display: none !important; }
+
+/* Colección */
+.volver { justify-self: start; margin-bottom: 18px; font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.tarjeta-tiendas { display: block; margin-top: 3px; font-family: var(--mono); font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.4; }
+.btn.compacto { width: auto; margin: 0; padding: 9px 16px; font-size: 0.85rem; }
+.chip .contador { margin-left: 6px; }
+.chip.on .contador { color: var(--bg); opacity: 0.6; }
+.progreso { text-align: center; padding: 20px 0; }
+.progreso .grande { font-family: var(--serif); font-size: 3rem; margin: 0; }
 
 /* ── Login ──────────────────────────────────────────────────── */
 .login { min-height: 100dvh; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 40px 24px; }

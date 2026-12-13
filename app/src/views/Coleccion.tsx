@@ -4,7 +4,7 @@ import { Icon } from "../components/Icon";
 import { NotaBadge } from "../components/RatingPicker";
 import { Sheet } from "../components/Sheet";
 import { buscar, type Resultado } from "../lib/buscar";
-import { TIENDAS, nombreTienda, useColeccion, type Comprado, type NuevoComprado } from "../lib/coleccion";
+import { QUIERO, TIENDAS, TIENDAS_REALES, nombreTienda, useColeccion, type Comprado, type NuevoComprado } from "../lib/coleccion";
 import { useStore } from "../lib/store";
 
 interface Juego { key: string; title: string; cover: string | null; release_year: number | null; filas: Comprado[] }
@@ -63,9 +63,9 @@ export function Coleccion({ onVolver }: { onVolver: () => void }) {
 
       <div className="chips" aria-label="Tienda">
         <button className={`chip ${tienda == null ? "on" : ""}`} onClick={() => setTienda(null)}>Todas</button>
-        {TIENDAS.filter((t) => cuentas.get(t.id)).map((t) => (
-          <button key={t.id} className={`chip ${tienda === t.id ? "on" : ""}`} onClick={() => setTienda(tienda === t.id ? null : t.id)}>
-            {t.nombre}<span className="contador">{cuentas.get(t.id)}</span>
+        {TIENDAS.filter((t) => t.id === QUIERO || cuentas.get(t.id)).map((t) => (
+          <button key={t.id} className={`chip ${t.id === QUIERO ? "chip-quiero" : ""} ${tienda === t.id ? "on" : ""}`} onClick={() => setTienda(tienda === t.id ? null : t.id)}>
+            {t.id === QUIERO && <Icon name="nota" size={13} fill={tienda === QUIERO} />}{t.nombre}<span className="contador">{cuentas.get(t.id) ?? 0}</span>
           </button>
         ))}
       </div>
@@ -91,7 +91,8 @@ export function Coleccion({ onVolver }: { onVolver: () => void }) {
                 <Cover src={j.cover} title={j.title} type="game" />
                 {jugados.has(j.key) && <NotaBadge n={jugados.get(j.key) ?? null} />}
                 <span className="tarjeta-titulo">{j.title}</span>
-                <span className="tarjeta-tiendas">{j.filas.map((f) => nombreTienda(f.tienda)).join(" · ")}</span>
+                {j.filas.some((f) => f.tienda === QUIERO) && <span className="etiqueta quiero" title="Quiero jugarlo" aria-label="Quiero jugarlo"><Icon name="nota" size={14} fill /></span>}
+                <span className="tarjeta-tiendas">{j.filas.filter((f) => f.tienda !== QUIERO).map((f) => nombreTienda(f.tienda)).join(" · ") || "Sin comprar"}</span>
               </button>
             </li>
           ))}
@@ -110,10 +111,10 @@ export function Coleccion({ onVolver }: { onVolver: () => void }) {
   );
 }
 
-function SelectorTiendas({ valor, onChange, multiple = true }: { valor: string[]; onChange: (v: string[]) => void; multiple?: boolean }) {
+function SelectorTiendas({ valor, onChange, multiple = true, conQuiero = true }: { valor: string[]; onChange: (v: string[]) => void; multiple?: boolean; conQuiero?: boolean }) {
   return (
     <div className="chips envolver">
-      {TIENDAS.map((t) => {
+      {(conQuiero ? TIENDAS : TIENDAS_REALES).map((t) => {
         const on = valor.includes(t.id);
         return (
           <button key={t.id} type="button" className={`chip suave ${on ? "on" : ""}`}
@@ -133,6 +134,9 @@ function FichaColeccion({ juego, jugado, nota, añadir, quitar, guardarNotas, on
 }) {
   const [nuevas, setNuevas] = useState<string[]>([]);
   const tiene = juego.filas.map((f) => f.tienda);
+  const filaQuiero = juego.filas.find((f) => f.tienda === QUIERO);
+  const compras = juego.filas.filter((f) => f.tienda !== QUIERO);
+  const base = { key: juego.key, title: juego.title, cover: juego.cover, release_year: juego.release_year };
   return (
     <div className="ficha">
       <div className="ficha-top">
@@ -145,9 +149,17 @@ function FichaColeccion({ juego, jugado, nota, añadir, quitar, guardarNotas, on
         </div>
       </div>
 
+      <button className={`btn quiero-btn ${filaQuiero ? "on" : ""}`} onClick={() => {
+        if (filaQuiero) { quitar(filaQuiero.id); if (!compras.length) onCerrar(); }
+        else añadir([{ ...base, tienda: QUIERO }]);
+      }}>
+        <Icon name="nota" size={18} fill={!!filaQuiero} />{filaQuiero ? "En mi lista de Quiero jugarlo" : "Añadir a Quiero jugarlo"}
+      </button>
+
       <h3>Lo tengo en</h3>
+      {compras.length === 0 && <p className="vacio pequeño">Aún no lo tienes comprado.</p>}
       <ul className="historial">
-        {juego.filas.map((f) => (
+        {compras.map((f) => (
           <li key={f.id}>
             <span>{nombreTienda(f.tienda)}</span>
             <button className="enlace pequeño" onClick={() => {
@@ -159,10 +171,10 @@ function FichaColeccion({ juego, jugado, nota, añadir, quitar, guardarNotas, on
         ))}
       </ul>
 
-      <h3>Añadir otra tienda</h3>
-      <SelectorTiendas valor={nuevas} onChange={(v) => setNuevas(v.filter((x) => !tiene.includes(x)))} />
+      <h3>{compras.length ? "Añadir otra tienda" : "¿Lo has comprado?"}</h3>
+      <SelectorTiendas conQuiero={false} valor={nuevas} onChange={(v) => setNuevas(v.filter((x) => !tiene.includes(x)))} />
       <button className="btn" disabled={!nuevas.length} onClick={async () => {
-        await añadir(nuevas.map((t) => ({ key: juego.key, title: juego.title, cover: juego.cover, release_year: juego.release_year, tienda: t })));
+        await añadir(nuevas.map((t) => ({ ...base, tienda: t })));
         setNuevas([]);
       }}>Añadir {nuevas.length > 0 && `(${nuevas.length})`}</button>
 
@@ -254,7 +266,7 @@ function AñadirJuegos({ open, onClose, añadir }: { open: boolean; onClose: () 
               </div>
             </div>
           )}
-          <h3>¿Dónde lo tienes?</h3>
+          <h3>¿Dónde lo tienes? <small>(o márcalo como Quiero jugarlo)</small></h3>
           <SelectorTiendas valor={tiendas} onChange={setTiendas} />
           <button className="btn primario" disabled={!tiendas.length || (!elegido && q.trim().length < 2)} onClick={guardarUno}>Guardar</button>
         </>

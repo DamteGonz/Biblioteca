@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
-export const TIENDAS: { id: string; nombre: string; grupo: "PC" | "Consola" | "Otra" }[] = [
+/** Categoría especial: juegos que quiero jugar (los tenga o no). No es una tienda. */
+export const QUIERO = "quiero_jugar";
+
+export const TIENDAS: { id: string; nombre: string; grupo: "Lista" | "PC" | "Consola" | "Otra" }[] = [
+  { id: QUIERO, nombre: "Quiero jugarlo", grupo: "Lista" },
   { id: "steam", nombre: "Steam", grupo: "PC" },
   { id: "epic", nombre: "Epic", grupo: "PC" },
   { id: "gog", nombre: "GOG", grupo: "PC" },
@@ -17,6 +21,7 @@ export const TIENDAS: { id: string; nombre: string; grupo: "PC" | "Consola" | "O
   { id: "otra", nombre: "Otra", grupo: "Otra" },
 ];
 
+export const TIENDAS_REALES = TIENDAS.filter((t) => t.id !== QUIERO);
 export const nombreTienda = (id: string) => TIENDAS.find((t) => t.id === id)?.nombre ?? id;
 
 export interface Comprado {

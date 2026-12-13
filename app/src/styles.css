@@ -342,6 +342,13 @@ body > :not(#root):not(script):not(noscript) { display: none !important; }
 .progreso { text-align: center; padding: 20px 0; }
 .progreso .grande { font-family: var(--serif); font-size: 3rem; margin: 0; }
 
+.chip-quiero { display: inline-flex; align-items: center; gap: 6px; border-color: rgba(124, 200, 242, 0.45); color: #7cc8f2; }
+.chip-quiero.on { background: #7cc8f2; border-color: #7cc8f2; color: #06121a; }
+.etiqueta.quiero { color: #7cc8f2; display: grid; place-items: center; padding: 5px; border-radius: 50%; }
+.quiero-btn { margin-top: 22px; color: #7cc8f2; border-color: rgba(124, 200, 242, 0.45); }
+.quiero-btn.on { background: #7cc8f2; color: #06121a; border-color: #7cc8f2; }
+h3 small { text-transform: none; letter-spacing: 0; color: var(--faint); font-family: var(--sans); }
+
 /* ── Login ──────────────────────────────────────────────────── */
 .login { min-height: 100dvh; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 40px 24px; }
 .marca { font-size: clamp(4.2rem, 22vw, 7rem); margin-bottom: 18px; }

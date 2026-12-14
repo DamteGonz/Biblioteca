@@ -75,5 +75,13 @@ export function useColeccion() {
     if (error) setError(error.message);
   }, []);
 
-  return { filas, error, añadir, quitar, notas };
+  const portada = useCallback(async (key: string, cover: string | null, year: number | null) => {
+    setFilas((prev) => (prev ?? []).map((f) => (f.key === key ? { ...f, cover, release_year: year ?? f.release_year } : f)));
+    const cambios: Record<string, unknown> = { cover };
+    if (year) cambios.release_year = year;
+    const { error } = await supabase.from("coleccion").update(cambios).eq("key", key);
+    if (error) setError(error.message);
+  }, []);
+
+  return { filas, error, añadir, quitar, notas, portada };
 }

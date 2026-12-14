@@ -12,7 +12,7 @@ interface Juego { key: string; title: string; cover: string | null; release_year
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export function Coleccion({ onVolver }: { onVolver: () => void }) {
-  const { filas, error, añadir, quitar, notas } = useColeccion();
+  const { filas, error, añadir, quitar, notas, portada } = useColeccion();
   const { items } = useStore();
   const [tienda, setTienda] = useState<string | null>(null);
   const [sinJugar, setSinJugar] = useState(false);
@@ -104,7 +104,7 @@ export function Coleccion({ onVolver }: { onVolver: () => void }) {
       <Sheet open={!!juegoAbierto} onClose={() => setAbierto(null)} title={juegoAbierto?.title}>
         {juegoAbierto && (
           <FichaColeccion juego={juegoAbierto} jugado={jugados.has(juegoAbierto.key)} nota={jugados.get(juegoAbierto.key) ?? null}
-            añadir={añadir} quitar={quitar} guardarNotas={notas} onCerrar={() => setAbierto(null)} />
+            añadir={añadir} quitar={quitar} guardarNotas={notas} cambiarPortada={portada} onCerrar={() => setAbierto(null)} />
         )}
       </Sheet>
     </section>
@@ -127,12 +127,26 @@ function SelectorTiendas({ valor, onChange, multiple = true, conQuiero = true }:
   );
 }
 
-function FichaColeccion({ juego, jugado, nota, añadir, quitar, guardarNotas, onCerrar }: {
+function FichaColeccion({ juego, jugado, nota, añadir, quitar, guardarNotas, cambiarPortada, onCerrar }: {
   juego: Juego; jugado: boolean; nota: number | null;
   añadir: (n: NuevoComprado[]) => Promise<void>; quitar: (id: string) => Promise<void>;
-  guardarNotas: (key: string, t: string | null) => Promise<void>; onCerrar: () => void;
+  guardarNotas: (key: string, t: string | null) => Promise<void>;
+  cambiarPortada: (key: string, cover: string | null, year: number | null) => Promise<void>; onCerrar: () => void;
 }) {
   const [nuevas, setNuevas] = useState<string[]>([]);
+  const [buscandoPortada, setBuscandoPortada] = useState(false);
+  const [qPortada, setQPortada] = useState(juego.title.replace(/\s*\(.*\)\s*$/, ""));
+  const [portadas, setPortadas] = useState<Resultado[] | null>(null);
+
+  useEffect(() => {
+    if (!buscandoPortada || qPortada.trim().length < 2) return;
+    let vivo = true;
+    setPortadas(null);
+    const t = setTimeout(() => buscar("game", qPortada.trim())
+      .then((r) => vivo && setPortadas(r.filter((x) => x.c)))
+      .catch(() => vivo && setPortadas([])), 300);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [buscandoPortada, qPortada]);
   const tiene = juego.filas.map((f) => f.tienda);
   const filaQuiero = juego.filas.find((f) => f.tienda === QUIERO);
   const compras = juego.filas.filter((f) => f.tienda !== QUIERO);
@@ -146,8 +160,27 @@ function FichaColeccion({ juego, jugado, nota, añadir, quitar, guardarNotas, on
           <div className="ficha-nota">
             {jugado ? (nota != null ? <NotaBadge n={nota} grande /> : <span className="sin-nota">Jugado, sin nota</span>) : <span className="sin-nota">Sin jugar</span>}
           </div>
+          <button className="enlace pequeño" onClick={() => setBuscandoPortada(!buscandoPortada)}>{juego.cover ? "Cambiar portada" : "Buscar portada"}</button>
         </div>
       </div>
+
+      {buscandoPortada && (
+        <div className="campo">
+          <label>Buscar portada
+            <input type="search" value={qPortada} onChange={(e) => setQPortada(e.target.value)} />
+          </label>
+          {portadas === null ? <p className="ayuda">Buscando…</p> : portadas.length === 0 ? <p className="ayuda">Sin resultados.</p> : (
+            <div className="portadas">
+              {portadas.map((p) => (
+                <button key={p.k} className="portada-opcion" onClick={() => { cambiarPortada(juego.key, p.c, p.y); setBuscandoPortada(false); }}>
+                  <Cover src={p.c} title={p.t} type="game" />
+                  <small>{p.t}{p.y ? ` · ${p.y}` : ""}</small>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <button className={`btn quiero-btn ${filaQuiero ? "on" : ""}`} onClick={() => {
         if (filaQuiero) { quitar(filaQuiero.id); if (!compras.length) onCerrar(); }

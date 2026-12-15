@@ -4,12 +4,12 @@ import { RatingPicker } from "../components/RatingPicker";
 import { Sheet } from "../components/Sheet";
 import { useStore } from "../lib/store";
 import { buscar, type Resultado } from "../lib/buscar";
-import { AÑOS, AÑO_ACTUAL, TIPOS, verbo, type Estado, type Tipo } from "../lib/types";
+import { AÑOS, AÑO_ACTUAL, ESTADOS, TIPOS, verbo, type Estado, type Tipo } from "../lib/types";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function AddItem({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { guardar, mazo, items } = useStore();
+  const { guardar, actualizar, mazo, items } = useStore();
   const [tipo, setTipo] = useState<Tipo>("movie");
   const [q, setQ] = useState("");
   const [res, setRes] = useState<Resultado[]>([]);
@@ -20,7 +20,7 @@ export function AddItem({ open, onClose }: { open: boolean; onClose: () => void 
   const [guardando, setGuardando] = useState(false);
   const [buscando, setBuscando] = useState(false);
 
-  const yaTengo = useMemo(() => new Set(items.map((i) => i.key)), [items]);
+  const yaTengo = useMemo(() => new Map(items.map((i) => [i.key, i])), [items]);
 
   useEffect(() => {
     if (!open) { setQ(""); setRes([]); setElegido(null); setNota(null); setEstado("visto"); setAño(AÑO_ACTUAL); }
@@ -50,6 +50,20 @@ export function AddItem({ open, onClose }: { open: boolean; onClose: () => void 
     const carta = elegido ?? { k: `local:${tipo}-${Date.now()}`, t: q.trim(), y: null, c: null };
     if (!carta.t) return;
     setGuardando(true);
+    const existente = yaTengo.get(carta.k);
+    if (existente) {
+      // Ya estaba en el archivo (p. ej. "No visto" al deslizar): se actualiza sin perder lo anterior.
+      const visto = estado !== "pendiente";
+      await actualizar(existente.id, {
+        status: estado,
+        rating: visto ? (nota ?? existente.rating) : existente.rating,
+        years: visto && año !== "pre" ? [...new Set([...existente.years, año])].sort() : existente.years,
+        pre2021: existente.pre2021 || (visto && año === "pre"),
+      });
+      setGuardando(false);
+      onClose();
+      return;
+    }
     await guardar({
       key: carta.k,
       type: tipo,
@@ -84,11 +98,11 @@ export function AddItem({ open, onClose }: { open: boolean; onClose: () => void 
           <ul className="resultados">
             {res.map((r) => (
               <li key={r.k}>
-                <button className="resultado" onClick={() => setElegido(r)} disabled={yaTengo.has(r.k)}>
+                <button className="resultado" onClick={() => setElegido(r)}>
                   <Cover src={r.c} title={r.t} type={tipo} className="mini" />
                   <span>
                     <strong>{r.t}</strong>
-                    <small>{[r.y, r.o, r.autor].filter(Boolean).join(" · ")}{yaTengo.has(r.k) && " · ya está en tu archivo"}</small>
+                    <small>{[r.y, r.o, r.autor].filter(Boolean).join(" · ")}{yaTengo.has(r.k) && ` · en tu archivo: ${ESTADOS[yaTengo.get(r.k)!.status].toLowerCase()}`}</small>
                   </span>
                 </button>
               </li>
